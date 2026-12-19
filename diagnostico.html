@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnóstico</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#fff;color:#111;font-size:16px}h2{color:#00923f}p{margin:8px 0;padding:8px;background:#f3f6f3;border-radius:8px}</style></head>
+<body><h2>Diagnóstico da instalação</h2><div id="o"></div>
+<script>
+const o=document.getElementById('o');
+const L=(ok,t)=>{o.insertAdjacentHTML('beforeend','<p>'+(ok?'✅ ':'❌ ')+t+'</p>')};
+(async()=>{
+ L(window.isSecureContext,'Ligação segura (https)');
+ L(true,'Chrome: '+((navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?'));
+ L(!matchMedia('(display-mode: standalone)').matches,'Está a abrir no navegador (não instalada ainda)');
+ try{const r=await fetch('manifest.webmanifest');const j=await r.json();L(r.ok,'Manifest abre: '+j.short_name+' → '+j.start_url)}catch(e){L(false,'Manifest não abre')}
+ for(const f of ['icone-192.png','icone-512.png']){await new Promise(res=>{const i=new Image();i.onload=()=>{L(true,f+' carrega ('+i.naturalWidth+'px)');res()};i.onerror=()=>{L(false,f+' NÃO carrega');res()};i.src=f+'?'+Date.now()})}
+ try{const r=await fetch('sw.js');L(r.ok,'sw.js abre (código '+r.status+')')}catch(e){L(false,'sw.js não abre')}
+ try{const t=await (await fetch('app-7.html?'+Date.now())).text();L(t.includes('rel="manifest"'),'app-7.html tem a ligação ao manifest');L(t.includes("serviceWorker.register"),'app-7.html regista o service worker')}catch(e){L(false,'Não consegui ler o app-7.html')}
+ try{const r=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;L(true,'Service worker ativo')}catch(e){L(false,'Service worker falhou: '+e.message)}
+ let ev=false;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=true;window.ip=e;o.insertAdjacentHTML('beforeend','<p>✅ O Chrome diz que dá para instalar! <button onclick="ip.prompt()" style="padding:10px;font-size:16px">Instalar agora</button></p>')});
+ await new Promise(r=>setTimeout(r,6000));
+ if(!ev)L(false,'O Chrome não ofereceu a instalação (espere e atualize a página uma vez)');
+})();
+</script></body></html>
